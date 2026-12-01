@@ -1,0 +1,9 @@
+{
+  "source": "Lourie et al. arXiv 2608.11859v2, fixed-architecture pre-norm ladder (Table 1 shapes; Fig 2 '+ Learning Rate Decay' panel). BPC of the best configuration at each scale's full token budget, WSD-decayed. Digitized with apps/proxy/digitize/digitize_ladder.py (< 0.1 mBPC error). 268M is their held-out (test) scale.",
+  "scales": ["4M", "8M", "17M", "34M", "67M", "134M", "268M"],
+  "log2_nominal": [22, 23, 24, 25, 26, 27, 28],
+  "dim": [64, 128, 256, 384, 512, 768, 1024],
+  "n_layers": [2, 4, 4, 6, 10, 12, 16],
+  "configs": [867, 826, 867, 934, 128, 128, 64],
+  "prenorm": [1.3885, 1.1983, 1.0797, 0.9748, 0.8968, 0.8252, 0.7576]
+}

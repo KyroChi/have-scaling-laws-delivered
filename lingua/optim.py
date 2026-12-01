@@ -30,6 +30,11 @@ class OptimArgs:
 
     exp_factor: float = 0.5
 
+    # muP (apps/proxy/mup.py): >0 enables muP with this base dim; lr/weight_decay above
+    # are then the muP base_lr/base_wd. 0 = standard parametrization.
+    mup_base_dim: int = 0
+    mup_base_std: float = 0.02
+
 
 def lr_linear(step: int, warmup: int, n_steps: int, min_ratio: float) -> float:
     if step < warmup:
@@ -94,14 +99,11 @@ def lr_wsd(
     elif step <= curr_n_steps - decay_length:
         lr = 1.0
     elif step > curr_n_steps - decay_length and step <= curr_n_steps:
-        # Linear interpolation gives similar results
-        # slope = -(1.0 - min_ratio) / decay_length
-        # intercept = min_ratio + ((1.0 - min_ratio) * curr_n_steps) / decay_length
-        # lr = slope * step + intercept
-
+        # Linear cooldown from peak (1.0) to min_ratio (Lourie et al.; not Lingua's
+        # default reciprocal 1/(progress/min_ratio + (1-progress))).
         step_in_decay = step - (curr_n_steps - decay_length)
-        progress = step_in_decay / decay_length  
-        lr = 1 / (progress * (1/min_ratio) + (1 - progress))
+        progress = step_in_decay / decay_length
+        lr = 1.0 - progress * (1.0 - min_ratio)
     else:
         lr = min_ratio
 

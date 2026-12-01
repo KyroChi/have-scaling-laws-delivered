@@ -111,7 +111,10 @@ class EvalHarnessLM(LM):
         self.accelerator = MockAccelerator()
         self._rank = get_global_rank()
         self._world_size = get_world_size()
-        self.device = generator.device
+        try:
+            self.device = generator.device  # newer lm_eval makes LM.device read-only
+        except AttributeError:
+            self._device = generator.device
 
     def generate_until(self, requests: List[Instance]) -> List[str]:
         prompts, gen_args = zip(*[req.args for req in requests])
@@ -245,8 +248,11 @@ def launch_eval(cfg: EvalArgs):
     model.eval()
     generator = PackedCausalTransformerGenerator(cfg.generator, model, tokenizer)
 
-    wrap = EvalHarnessLM(generator)
-    results = simple_evaluate(wrap, **asdict(cfg.harness))
+    if cfg.harness is not None and getattr(cfg.harness, "tasks", None):
+        wrap = EvalHarnessLM(generator)
+        results = simple_evaluate(wrap, **asdict(cfg.harness))
+    else:
+        results = {"results": {}}  # validation-only; newer lm_eval errors on empty tasks
     val_results =  None
     if cfg.validation:
         val_results = eval_on_val(generator, cfg.validation, train_cfg)

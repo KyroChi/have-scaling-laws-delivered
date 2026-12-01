@@ -46,6 +46,13 @@ class BaseTransformerArgs:
     init_std_factor: str = "disabled"
 
     max_seqlen: int = 1024
+    prenorm: bool = True
+    # CompleteP depth: scale each residual branch (attn, ffn) output by base_depth/n_layers
+    # (== 1 at the base depth). Object-based (applied in forward), so no name-glob over-match.
+    mup_base_depth: int = 0  # 0 = off (no depth scaling)
+    # muP attention: softmax scale sqrt(mup_base_head_dim)/head_dim (== 1/sqrt(head_dim) at the base
+    # head_dim) so attention logits stay width-invariant when head_dim grows. 0 = 1/sqrt(head_dim).
+    mup_base_head_dim: int = 0
 
 
 def cross_entropy(pred, target, **kwargs):
@@ -311,12 +318,14 @@ class Attention(nn.Module):
         n_heads: int,
         n_kv_heads: int,
         rope_theta: float,
+        scale: Optional[float] = None,
     ):
         super().__init__()
 
         self.dim = dim
         self.head_dim = head_dim
         self.rope_theta = rope_theta
+        self.scale = scale  # None = 1/sqrt(head_dim)
 
         self.n_heads = n_heads
         self.n_kv_heads = n_kv_heads
@@ -377,12 +386,12 @@ class Attention(nn.Module):
         if attn_impl == "flex_attention":
             assert mask is None or isinstance(mask, BlockMask)
             xq, xk, xv = map(lambda e: e.transpose(1, 2), (xq, xk, xv))
-            output = flex_attention_comp(xq, xk, xv, block_mask=mask)
+            output = flex_attention_comp(xq, xk, xv, block_mask=mask, scale=self.scale)
             output = output.transpose(1, 2).contiguous()  # B H S D -> B S H D
 
         elif attn_impl == "fmha":
             assert mask is None or isinstance(mask, AttentionBias)
-            output = fmha.memory_efficient_attention(xq, xk, xv, attn_bias=mask)
+            output = fmha.memory_efficient_attention(xq, xk, xv, attn_bias=mask, scale=self.scale)
             # This uses B S H D instead of B H S D of pytorch
 
         elif attn_impl == "sdpa":
@@ -396,6 +405,7 @@ class Attention(nn.Module):
                 xv,
                 is_causal=is_causal,
                 attn_mask=mask,
+                scale=self.scale,
             )
             output = output.transpose(1, 2).contiguous()  # B H S D -> B S H D
         else:
@@ -503,7 +513,10 @@ class TransformerBlock(nn.Module):
         self.head_dim = args.head_dim or args.dim // args.n_heads
         self.n_heads = args.n_heads or args.dim // args.head_dim
         self.n_kv_heads = args.n_kv_heads or self.n_heads
-        
+        self.prenorm = args.prenorm
+        # CompleteP depth hook: == 1 at base depth, base_depth/n_layers otherwise.
+        self.depth_mult = (args.mup_base_depth / args.n_layers) if args.mup_base_depth else 1.0
+
         assert self.n_heads % self.n_kv_heads == 0
         assert args.dim % self.n_heads == 0
 
@@ -513,6 +526,7 @@ class TransformerBlock(nn.Module):
             n_heads=self.n_heads,
             n_kv_heads=self.n_kv_heads,
             rope_theta=args.rope_theta,
+            scale=(args.mup_base_head_dim ** 0.5 / self.head_dim) if args.mup_base_head_dim else None,
         )
         self.feed_forward = FeedForward(
             dim=args.dim,
@@ -523,6 +537,18 @@ class TransformerBlock(nn.Module):
         self.attention_norm = RMSNorm(args.dim, eps=args.norm_eps)
         self.ffn_norm = RMSNorm(args.dim, eps=args.norm_eps)
 
+    def pre_attn(self, x: torch.Tensor) -> torch.Tensor:
+        return self.attention_norm(x) if self.prenorm else x
+
+    def post_attn(self, x: torch.Tensor) -> torch.Tensor:
+        return x if self.prenorm else self.attention_norm(x)
+
+    def pre_ffn(self, x: torch.Tensor) -> torch.Tensor:
+        return self.ffn_norm(x) if self.prenorm else x
+
+    def post_ffn(self, x: torch.Tensor) -> torch.Tensor:
+        return x if self.prenorm else self.ffn_norm(x)
+
     def forward(
         self,
         x: torch.Tensor,
@@ -532,14 +558,16 @@ class TransformerBlock(nn.Module):
         attn_impl: str = "sdpa",
     ) -> torch.Tensor:
 
-        h = x + self.attention(
-            self.attention_norm(x),
-            freq_cis,
-            tok_idx=tok_idx,
-            mask=mask,
-            attn_impl=attn_impl,
+        h = self.post_attn(
+            x + self.depth_mult * self.attention(
+                self.pre_attn(x),
+                freq_cis,
+                tok_idx=tok_idx,
+                mask=mask,
+                attn_impl=attn_impl,
+            )
         )
-        out = h + self.feed_forward(self.ffn_norm(h))
+        out = self.post_ffn(h + self.depth_mult * self.feed_forward(self.pre_ffn(h)))
         return out
 
     def init_weights(self, init_std=None, factor=1.0):

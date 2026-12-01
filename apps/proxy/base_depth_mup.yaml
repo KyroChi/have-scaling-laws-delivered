@@ -1,0 +1,85 @@
+# 4M muP+CompleteP config for the seed-noise study (drive_seeds.sh): dim 80, L=2, head_dim 80 (n_heads 1),
+# N_eff = 4.36M. coord_sweep.py tunes optim.lr / optim.weight_decay / optim.mup_base_std / batch on it, then
+# seed_sweep.py reruns the tuned config with 10 model seeds.
+#   width-muP:  mup_base_dim 80  -> m = dim/80  (=1 here)
+#   CompleteP:  mup_base_depth 2 -> each residual branch x (2/n_layers) (=1 here, L=2)
+
+name: "hd80_seed"
+dump_dir: "REPLACED_PER_RUN"
+seed: 0
+
+grad_acc_steps: 1   # overridden per run
+steps: 1            # overridden per run
+
+optim:
+    scheduler: wsd
+    lr: 4.0e-4            # muP base_lr -- overridden per run
+    weight_decay: 1.0e-2 # muP base_wd -- overridden per run
+    beta1: 0.9
+    beta2: 0.95
+    epsilon: 1.0e-8
+    clip: 1.0
+    warmup: 1            # overridden per run (~10% of steps)
+    lr_min_ratio: 0.000001
+    decay_fraction: 0.2
+    cycle_length: 1.0
+    mup_base_dim: 80     # enables width-muP; m = dim / 80 (=1 at this 4M base)
+    mup_base_std: 0.02   # muP base_std -- overridden per run
+
+distributed:
+    fsdp_type: full_shard
+    compile: false
+    model_dtype: bf16
+    matmul_allow_tf32: false
+    selective_activation_checkpointing: false
+    tp_size: 1
+
+model:
+    seed: 2
+    dim: 80
+    n_layers: 2
+    n_heads: 1
+    head_dim: 80
+    rope_theta: 10000.0
+    prenorm: true            # overridden per arm
+    mup_base_depth: 2        # CompleteP depth hook; residual branch x (2/n_layers)
+    init_std_factor: disabled  # muP owns init; no Lingua depth double-count
+    vocab_size: 50536
+    weight_tying: false
+    multiple_of: 8
+    max_seqlen: 1024
+    norm_eps: 1.0e-5
+
+data:
+    root_dir: "runs/data"
+    sources:
+        fineweb_edu_6bt_shuffled: 1.0
+    seed: 1
+    seq_len: 1024
+    n_views: 2
+    prefetch_size: 64
+    load_async: true
+    tokenizer:
+        name: tiktoken
+        path: "tokenizers/p50k_base.tiktoken"
+
+checkpoint:
+    dump:
+        every: 1   # overridden per run (= steps: one ckpt at the end, for the final eval)
+        keep: 0
+    eval:
+        every: 1   # overridden per run (= steps)
+        keep: 0
+
+logging:
+    freq: 10
+    wandb:
+        project: proxy-tuning
+
+eval:
+    generator:
+        dtype: bf16
+        max_tokens: 2048
+    validation:
+        max_steps: 1000
+        use_val_from_train_src: true

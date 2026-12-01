@@ -9,6 +9,13 @@ TOKENIZER = {
     "gemma": ("google/gemma-2-9b", "tokenizer.model"),
 }
 
+# Raw tiktoken BPE files, saved to a clean path for TikTokenTokenizer(model_path).
+TIKTOKEN_BPE_URL = {
+    "p50k_base": "https://openaipublic.blob.core.windows.net/encodings/p50k_base.tiktoken",
+    "r50k_base": "https://openaipublic.blob.core.windows.net/encodings/r50k_base.tiktoken",
+    "cl100k_base": "https://openaipublic.blob.core.windows.net/encodings/cl100k_base.tiktoken",
+}
+
 
 def main(tokenizer_name: str, path_to_save: str, api_key: Optional[str] = None):
     if tokenizer_name in TOKENIZER:
@@ -31,6 +38,16 @@ def main(tokenizer_name: str, path_to_save: str, api_key: Optional[str] = None):
                 )
             else:
                 raise e
+    elif tokenizer_name in TIKTOKEN_BPE_URL:
+        import requests
+
+        os.makedirs(path_to_save, exist_ok=True)
+        dst = os.path.join(path_to_save, f"{tokenizer_name}.tiktoken")
+        resp = requests.get(TIKTOKEN_BPE_URL[tokenizer_name])
+        resp.raise_for_status()
+        with open(dst, "wb") as f:
+            f.write(resp.content)
+        print(f"Saved {tokenizer_name} BPE to {dst}")
     else:
         from tiktoken import get_encoding
         if "TIKTOKEN_CACHE_DIR" not in os.environ:

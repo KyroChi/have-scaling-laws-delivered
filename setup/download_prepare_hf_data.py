@@ -81,6 +81,8 @@ def main(dataset, memory, data_dir, seed=42, nchunks=32):
     repo_id = {
         "fineweb_edu": "HuggingFaceFW/fineweb-edu",
         "fineweb_edu_10bt": "HuggingFaceFW/fineweb-edu",
+        "fineweb_edu_6bt": "HuggingFaceFW/fineweb-edu",
+        "fineweb_edu_100bt": "HuggingFaceFW/fineweb-edu",
         "dclm_baseline_1.0": "mlfoundations/dclm-baseline-1.0",
         "dclm_baseline_1.0_10prct": "mlfoundations/dclm-baseline-1.0",
     }[dataset]
@@ -92,18 +94,24 @@ def main(dataset, memory, data_dir, seed=42, nchunks=32):
     orig_extension = {
         "fineweb_edu": ".jsonl",
         "fineweb_edu_10bt": ".jsonl",
+        "fineweb_edu_6bt": ".jsonl",
+        "fineweb_edu_100bt": ".jsonl",
         "dclm_baseline_1.0": ".jsonl.zst",
         "dclm_baseline_1.0_10prct": ".jsonl.zst",
     }[dataset]
     cat_command = {
         "fineweb_edu": "cat {}",
         "fineweb_edu_10bt": "cat {}",
+        "fineweb_edu_6bt": "cat {}",
+        "fineweb_edu_100bt": "cat {}",
         "dclm_baseline_1.0": "zstdcat {} && echo",
         "dclm_baseline_1.0_10prct": "zstdcat {} && echo",
     }[dataset]
     allow_patterns = {
         "fineweb_edu": None,
         "fineweb_edu_10bt": "sample/10BT/*",
+        "fineweb_edu_6bt": "sample/10BT/00[0-7]_*.parquet",  # ~6B tokens (8 of 14 files)
+        "fineweb_edu_100bt": "sample/100BT/*",
         "dclm_baseline_1.0": "*.jsonl.zst",
         "dclm_baseline_1.0_10prct": "global-shard_01_of_10/*.jsonl.zst",
     }[dataset]

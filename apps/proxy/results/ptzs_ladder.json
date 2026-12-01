@@ -1,0 +1,9 @@
+{
+  "source": "PTZS hd32n ladder: validation BPC of the WSD-decayed model at each rung's full budget (40 x 2^k tokens: 32 TPP stable + 25% decay tail), from decay_results.json (4M-134M) and ckpt268/decay_results.json (268M). The same values are written into the figure scripts.",
+  "scales": ["4M", "34M", "134M", "268M"],
+  "log2_nominal": [22, 25, 27, 28],
+  "dim": [64, 256, 512, 640],
+  "n_layers": [4, 16, 32, 40],
+  "prenorm": [1.32693, 0.96980, 0.81781, 0.7697],
+  "postnorm": [1.32632, 0.97356, 0.82742, 0.7790]
+}

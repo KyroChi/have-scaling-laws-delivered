@@ -1,0 +1,9 @@
+{
+  "source": "Lourie et al., Small-Scale Experiments: Are We There Yet? (arXiv 2608.11859), Fig 15, read from the arXiv HTML SVG. Digitized with apps/proxy/digitize/digitize_prepost.py --fig21.",
+  "quantity": "validation BPC of the WSD-decayed model at each scale's largest token budget",
+  "uncertainty_bpc": 0.008,
+  "scales": ["4M", "34M", "134M"],
+  "nominal_params": [4194304, 33554432, 134217728],
+  "prenorm": [1.3236, 0.9697, 0.8225],
+  "postnorm": [1.3562, 1.0153, 0.8582]
+}

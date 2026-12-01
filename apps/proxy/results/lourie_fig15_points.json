@@ -1,0 +1,193 @@
+{
+ "source": "Lourie et al. arXiv 2608.11859 (v1 and v2 identical), appendix figure 'Pre-Norm vs. Post-Norm Compute-Optimal Scaling' (prenorm-vs-postnorm-compute-optimal-scaling.svg), left panel; marker centres read from the SVG transforms. Digitized with apps/proxy/digitize/digitize_prepost.py --fig21.",
+ "x": "nominal compute C = 6 * 2^k * D, including the 25% decay tail, as plotted",
+ "y": "validation BPC",
+ "calibration": {
+  "x_px_per_decade": 37.120035,
+  "y_px_per_decade": 409.09772577512746
+ },
+ "prenorm": [
+  {
+   "scale": "4M",
+   "flops": 1578800000000000.0,
+   "bpc": 1.42842
+  },
+  {
+   "scale": "4M",
+   "flops": 2105000000000000.0,
+   "bpc": 1.39284
+  },
+  {
+   "scale": "4M",
+   "flops": 2631400000000000.0,
+   "bpc": 1.3681
+  },
+  {
+   "scale": "4M",
+   "flops": 3157600000000000.0,
+   "bpc": 1.34991
+  },
+  {
+   "scale": "4M",
+   "flops": 3683800000000000.0,
+   "bpc": 1.33492
+  },
+  {
+   "scale": "4M",
+   "flops": 4210200000000000.0,
+   "bpc": 1.32365
+  },
+  {
+   "scale": "34M",
+   "flops": 1.0153e+17,
+   "bpc": 1.01542
+  },
+  {
+   "scale": "34M",
+   "flops": 1.3537e+17,
+   "bpc": 1.00014
+  },
+  {
+   "scale": "34M",
+   "flops": 1.6921e+17,
+   "bpc": 0.98933
+  },
+  {
+   "scale": "34M",
+   "flops": 2.0305e+17,
+   "bpc": 0.98099
+  },
+  {
+   "scale": "34M",
+   "flops": 2.3689e+17,
+   "bpc": 0.97508
+  },
+  {
+   "scale": "34M",
+   "flops": 2.7073e+17,
+   "bpc": 0.96972
+  },
+  {
+   "scale": "134M",
+   "flops": 1.6309e+18,
+   "bpc": 0.8626
+  },
+  {
+   "scale": "134M",
+   "flops": 2.1745e+18,
+   "bpc": 0.84907
+  },
+  {
+   "scale": "134M",
+   "flops": 2.7181e+18,
+   "bpc": 0.83955
+  },
+  {
+   "scale": "134M",
+   "flops": 3.2619e+18,
+   "bpc": 0.83244
+  },
+  {
+   "scale": "134M",
+   "flops": 3.8055e+18,
+   "bpc": 0.82712
+  },
+  {
+   "scale": "134M",
+   "flops": 4.349e+18,
+   "bpc": 0.82252
+  }
+ ],
+ "postnorm": [
+  {
+   "scale": "4M",
+   "flops": 1578800000000000.0,
+   "bpc": 1.4446
+  },
+  {
+   "scale": "4M",
+   "flops": 2105000000000000.0,
+   "bpc": 1.41545
+  },
+  {
+   "scale": "4M",
+   "flops": 2631400000000000.0,
+   "bpc": 1.39359
+  },
+  {
+   "scale": "4M",
+   "flops": 3157600000000000.0,
+   "bpc": 1.37826
+  },
+  {
+   "scale": "4M",
+   "flops": 3683800000000000.0,
+   "bpc": 1.36579
+  },
+  {
+   "scale": "4M",
+   "flops": 4210200000000000.0,
+   "bpc": 1.35625
+  },
+  {
+   "scale": "34M",
+   "flops": 1.0132e+17,
+   "bpc": 1.09253
+  },
+  {
+   "scale": "34M",
+   "flops": 1.351e+17,
+   "bpc": 1.06607
+  },
+  {
+   "scale": "34M",
+   "flops": 1.6887e+17,
+   "bpc": 1.04763
+  },
+  {
+   "scale": "34M",
+   "flops": 2.0266e+17,
+   "bpc": 1.03401
+  },
+  {
+   "scale": "34M",
+   "flops": 2.3643e+17,
+   "bpc": 1.02404
+  },
+  {
+   "scale": "34M",
+   "flops": 2.702e+17,
+   "bpc": 1.01533
+  },
+  {
+   "scale": "134M",
+   "flops": 1.6268e+18,
+   "bpc": 0.90267
+  },
+  {
+   "scale": "134M",
+   "flops": 2.1691e+18,
+   "bpc": 0.88779
+  },
+  {
+   "scale": "134M",
+   "flops": 2.7114e+18,
+   "bpc": 0.877
+  },
+  {
+   "scale": "134M",
+   "flops": 3.2538e+18,
+   "bpc": 0.86923
+  },
+  {
+   "scale": "134M",
+   "flops": 3.7961e+18,
+   "bpc": 0.86328
+  },
+  {
+   "scale": "134M",
+   "flops": 4.3382e+18,
+   "bpc": 0.85822
+  }
+ ]
+}

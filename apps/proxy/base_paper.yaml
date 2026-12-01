@@ -1,0 +1,81 @@
+# Constant infra + paper-fixed settings shared by every generated run.
+# The generator overlays per-run swept fields (optim.*, model dims, steps, batch)
+# on top of this. Fields marked CHANGETHIS are environment-specific.
+
+name: "REPLACED_BY_GENERATOR"
+dump_dir: "REPLACED_BY_GENERATOR"
+
+# Paper fixed seeds: seed=0, data.seed=1, model.seed=2 (only hyperparameters vary).
+seed: 0
+
+grad_acc_steps: 1
+steps: 1  # overridden per run
+
+optim:
+    scheduler: wsd
+    lr_min_ratio: 0.000001   # paper: decay to 1e-6 * peak
+    decay_fraction: 0.2      # paper: LR decayed over the last 20% of training
+    cycle_length: 1.0
+    clip: 1.0
+    epsilon: 1.0e-8
+
+distributed:
+    fsdp_type: full_shard
+    compile: false           # tiny models + per-config shapes; enable for throughput
+    model_dtype: bf16
+    matmul_allow_tf32: false
+    selective_activation_checkpointing: false
+    tp_size: 1
+
+model:
+    seed: 2
+    vocab_size: 50536        # paper: p50k_base padded to 50,536
+    weight_tying: false
+    multiple_of: 8           # paper override (default 256 too large at small scales)
+    max_seqlen: 1024
+    norm_eps: 1.0e-5
+    # dim / n_layers / n_heads / head_dim / rope_theta / prenorm set per run
+
+data:
+    # ~6B-token FineWeb-Edu subset (files 000-007 of sample/10BT). Prepare with:
+    #   python setup/download_prepare_hf_data.py fineweb_edu_6bt 48 \
+    #     --data_dir runs/data --seed 42 --nchunks 1
+    # (writes shuffled chunks + val holdout to <data_dir>/fineweb_edu_6bt_shuffled/)
+    root_dir: "runs/data"
+    sources:
+        fineweb_edu_6bt_shuffled: 1.0
+    seed: 1
+    seq_len: 1024
+    n_views: 2
+    prefetch_size: 64
+    load_async: true
+    tokenizer:
+        name: tiktoken
+        # Fetch with: python setup/download_tokenizer.py p50k_base <dir>
+        path: "tokenizers/p50k_base.tiktoken"
+
+checkpoint:
+    dump:
+        every: 1   # overridden per run (~base_steps / 8 to capture 1/8..8/8)
+        keep: 0    # keep all
+    eval:
+        every: 1   # overridden per run
+        keep: 0
+
+logging:
+    freq: 10
+    wandb:
+        project: proxy-tuning
+        # run name is auto-set to `name` per run; set WANDB_API_KEY (+ WANDB_ENTITY)
+        # in the environment before launching.
+
+eval:
+    # Validation-only (BPC). harness.tasks defaults to None, so no capability tasks run.
+    # eval_on_val globs *.val.jsonl in the training source dir and logs nll_per_char to
+    # metrics.validation.jsonl; BPC = nll_per_char / ln(2). Runs at checkpoint.eval.every.
+    generator:
+        dtype: bf16
+        max_tokens: 2048
+    validation:
+        max_steps: 1000           # paper: BPC on validation, capped at 1000 steps
+        use_val_from_train_src: true

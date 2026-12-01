@@ -282,6 +282,9 @@ def train(args: TrainArgs):
             with torch.random.fork_rng(devices=[torch.cuda.current_device()]):
                 torch.manual_seed(args.model.seed)
                 model.init_weights()
+                if args.optim.mup_base_dim > 0:
+                    from apps.proxy.mup import apply_mup_init
+                    apply_mup_init(model, args.optim.mup_base_dim, args.optim.mup_base_std)
         check_model_value_range(model, range=10.0, std=1.0)
 
         # log model size
@@ -296,7 +299,17 @@ def train(args: TrainArgs):
         logger.info(f"GPU memory usage: {gpu_memory_monitor}")
 
         # build optimizer after apply parallelisms to the model
-        optimizer, scheduler = build_optimizer(model, args.optim, args.steps)
+        if args.optim.mup_base_dim > 0:
+            from apps.proxy.mup import build_mup_optimizer
+            from lingua.optim import build_lr_fn
+            optimizer = build_mup_optimizer(
+                model, args.optim.mup_base_dim,
+                base_lr=args.optim.lr, base_wd=args.optim.weight_decay,
+                betas=(args.optim.beta1, args.optim.beta2), eps=args.optim.epsilon,
+            )
+            scheduler = lr_scheduler.LambdaLR(optimizer, build_lr_fn(args.optim, args.steps))
+        else:
+            optimizer, scheduler = build_optimizer(model, args.optim, args.steps)
         data_loader_state = init_dataloader_state_from_args(
             args.data, dp_rank, dp_degree
         )
@@ -344,6 +357,7 @@ def train(args: TrainArgs):
         nwords_since_last_log = 0
         time_last_log = timer()
         gc.collect()
+        saved = False
         while train_state.step < args.steps:
             # We constrain train_state.acc_step to be in range 0 to args.grad_acc_steps - 1
             train_state.acc_step += 1
