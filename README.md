@@ -1,3 +1,55 @@
+# Have Scaling Laws Delivered?
+
+Code, data and checkpoints for the blog post **[Have Scaling Laws Delivered?](https://kyrochi.github.io/blog/have-scaling-laws-delivered/)** (Kyle Chickering, 2026), a response to [Lourie et al. 2026](https://arxiv.org/abs/2608.11859) (RSSL).
+
+RSSL argues that scaling laws have yet to deliver cost-effective experiments, because reliable laws need a large random search at every scale. We show the opposite: tune once at 4M with μP/CompleteP, transfer the hyperparameters zero-shot up a fixed ladder (PTZS), and you get models as good or better with **220× less compute**. On a held-out 268M model the pre-norm law misses by **0.1 mBPC** (post-norm: 3.0 mBPC, under 2σ of seed noise), against 14.6–17.9 mBPC for RSSL's fixed-architecture ladder. The pre-norm/post-norm gap RSSL reports shrinks from 33 mBPC to under 10.
+
+<p align="center">
+ <img src="assets/headline_figure.png" width="100%"/>
+</p>
+
+| | |
+|---|---|
+| Blog post | https://kyrochi.github.io/blog/have-scaling-laws-delivered/ |
+| Hugging Face collection | https://huggingface.co/collections/krchickering/have-scaling-laws-delivered-ptzs-6b0f2cc7867f6df0423026c9 |
+| Run results (dataset) | https://huggingface.co/datasets/krchickering/ptzs-runs |
+| Ladder checkpoints, 4M–268M, pre- and post-norm | https://huggingface.co/krchickering/ptzs-ladder |
+| Experiments, figures and tables | [`apps/proxy/`](apps/proxy/README.md) |
+
+## Quick start
+
+The figures and tables are built from the small result files in `apps/proxy/results/`, so no GPU is needed:
+
+```bash
+git clone https://github.com/KyroChi/have-scaling-laws-delivered && cd have-scaling-laws-delivered
+pip install -r apps/proxy/requirements-lock.txt
+bash apps/proxy/figures/make_all.sh               # writes apps/proxy/figures/out/
+bash apps/proxy/tables/make_all_tables.sh > tables.md
+```
+
+Rerunning the experiments themselves (the PTZS ladder, the 268M held-out model, seed noise and our rerun of the RSSL 4M random search) is covered in [`apps/proxy/README.md`](apps/proxy/README.md).
+
+## Citation
+
+```bibtex
+@misc{chickering2026scalinglaws,
+  author       = {Chickering, Kyle},
+  title        = {Have Scaling Laws Delivered?},
+  year         = {2026},
+  month        = {November},
+  howpublished = {\url{https://kyrochi.github.io/blog/have-scaling-laws-delivered/}},
+  note         = {Code: \url{https://github.com/KyroChi/have-scaling-laws-delivered}}
+}
+```
+
+## License
+
+This repository is a fork of [Meta Lingua](https://github.com/facebookresearch/lingua) and keeps its BSD 3-Clause license ([`LICENSE`](LICENSE)). The checkpoints and run results on Hugging Face are released under Apache-2.0.
+
+The original Lingua README follows.
+
+---
+
 # Meta Lingua
 
 **Mathurin Videau***, **Badr Youbi Idrissi***, Daniel Haziza, Luca Wehrstedt, Jade Copet, Olivier Teytaud, David Lopez-Paz. ***Equal and main contribution**
